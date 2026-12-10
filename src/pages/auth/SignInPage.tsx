@@ -1,0 +1,148 @@
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, ArrowRight, AlertTriangle } from 'lucide-react';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { AuthSplitLayout } from './AuthSplitLayout';
+import { useToast } from '../../components/common/Toast';
+
+export const SignInPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    if (!isSupabaseConfigured) {
+      setErrorMsg('Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file.');
+      return;
+    }
+
+    setSubmitting(true);
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+
+    if (error || !data.user) {
+      setErrorMsg(error?.message || 'Invalid email or password.');
+      setSubmitting(false);
+      return;
+    }
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role, account_status')
+      .eq('id', data.user.id)
+      .maybeSingle();
+
+    setSubmitting(false);
+    showToast('Welcome back to AYOSMATI!', 'success');
+
+    if (profile?.role === 'admin') {
+      navigate('/admin/dashboard');
+    } else if (profile?.role === 'technician') {
+      navigate('/technician/dashboard');
+    } else {
+      navigate('/customer/dashboard');
+    }
+  };
+
+  return (
+    <AuthSplitLayout
+      eyebrow="CUSTOMER & ADMIN ACCESS"
+      headline="TRACK EVERY REPAIR IN ONE PLACE."
+      subcopy="Sign in to submit repair requests, view real-time diagnostic updates, and manage your devices."
+    >
+      <div className="mb-6">
+        <p className="eyebrow-label">SIGN IN</p>
+        <h2 className="mt-1 font-display-heading text-2xl uppercase text-brand-charcoal">
+          Welcome Back
+        </h2>
+        <p className="mt-1 text-sm text-brand-muted">
+          Enter your credentials to access your account.
+        </p>
+      </div>
+
+      {!isSupabaseConfigured && (
+        <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-brand-orange" />
+          <span>
+            Connect your Supabase project in <code className="font-semibold">.env</code> to enable live authentication.
+          </span>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+          {errorMsg}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-brand-muted">
+            Email Address
+          </label>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            className="ayos-input"
+          />
+        </div>
+
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
+              Password
+            </label>
+            <Link
+              to="/forgot-password"
+              className="text-xs font-semibold text-brand-orange hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+          <div className="relative">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              className="ayos-input pr-11"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-muted hover:text-brand-charcoal"
+              aria-label="Toggle password visibility"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" disabled={submitting} className="ayos-btn-primary w-full mt-2">
+          {submitting ? 'Signing in...' : 'Sign In'}
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </form>
+
+      <div className="mt-6 border-t border-brand-border pt-5 text-center text-sm text-brand-muted">
+        Don&apos;t have an account?{' '}
+        <Link to="/register" className="font-semibold text-brand-charcoal hover:text-brand-orange">
+          Create Account
+        </Link>
+      </div>
+    </AuthSplitLayout>
+  );
+};
