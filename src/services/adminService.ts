@@ -1,11 +1,14 @@
 import { supabase } from '../lib/supabase';
 import type {
+  ActivityEntityType,
+  ActivitySeverity,
   Appointment,
   AppointmentStatus,
   PlatformSettings,
   Profile,
   RepairTicket,
   ServiceType,
+  SystemActivityLog,
   TechnicianWithProfile,
   TicketPriority,
   TicketStatus,
@@ -127,6 +130,14 @@ export async function approveAndAssignTicket(params: {
       appointment_status: 'Confirmed',
     });
   }
+
+  await logSystemActivity({
+    action: 'TECHNICIAN_ASSIGNED',
+    entityType: 'ticket',
+    entityId: ticketId,
+    description: `Approved ticket and assigned technician (Priority: ${priority}).`,
+    severity: 'success',
+  });
 }
 
 export async function updateTicketStatusAdmin(
@@ -135,6 +146,14 @@ export async function updateTicketStatusAdmin(
 ): Promise<void> {
   const { error } = await supabase.from('repair_tickets').update({ status }).eq('id', ticketId);
   if (error) throw new Error(error.message);
+
+  await logSystemActivity({
+    action: 'TICKET_STATUS_UPDATED',
+    entityType: 'ticket',
+    entityId: ticketId,
+    description: `Administrator changed ticket status to "${status}".`,
+    severity: status === 'Rejected' || status === 'Cancelled' ? 'warning' : 'info',
+  });
 }
 
 export async function updateUserAccountStatus(
@@ -146,6 +165,14 @@ export async function updateUserAccountStatus(
     .update({ account_status: accountStatus })
     .eq('id', userId);
   if (error) throw new Error(error.message);
+
+  await logSystemActivity({
+    action: 'USER_ACCOUNT_STATUS_CHANGED',
+    entityType: 'user',
+    entityId: userId,
+    description: `User account status updated to "${accountStatus}".`,
+    severity: accountStatus === 'deactivated' ? 'warning' : 'success',
+  });
 }
 
 export async function updateAppointmentStatus(
@@ -160,6 +187,62 @@ export async function updateAppointmentStatus(
 
   const { error } = await supabase.from('appointments').update(updateObj).eq('id', appointmentId);
   if (error) throw new Error(error.message);
+
+  await logSystemActivity({
+    action: 'APPOINTMENT_UPDATED',
+    entityType: 'appointment',
+    entityId: appointmentId,
+    description: `Appointment status changed to "${status}".`,
+    severity: status === 'Cancelled' ? 'warning' : 'info',
+  });
+}
+
+export async function logSystemActivity(params: {
+  action: string;
+  entityType: ActivityEntityType;
+  entityId?: string;
+  description: string;
+  severity?: ActivitySeverity;
+}): Promise<void> {
+  const { data: userData } = await supabase.auth.getUser();
+  const actorId = userData.user?.id ?? null;
+
+  let actorName = userData.user?.email ?? 'System';
+  let actorRole = 'system';
+
+  if (actorId) {
+    const { data: prof } = await supabase
+      .from('profiles')
+      .select('full_name, role')
+      .eq('id', actorId)
+      .maybeSingle();
+    if (prof) {
+      actorName = prof.full_name;
+      actorRole = prof.role;
+    }
+  }
+
+  await supabase.from('system_activity_logs').insert({
+    actor_id: actorId,
+    actor_name: actorName,
+    actor_role: actorRole,
+    action: params.action,
+    entity_type: params.entityType,
+    entity_id: params.entityId ?? null,
+    description: params.description,
+    severity: params.severity ?? 'info',
+  });
+}
+
+export async function fetchSystemActivityLogs(): Promise<SystemActivityLog[]> {
+  const { data, error } = await supabase
+    .from('system_activity_logs')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(200);
+
+  if (error) throw new Error(error.message);
+  return (data as SystemActivityLog[]) || [];
 }
 
 export async function fetchPlatformSettings(): Promise<PlatformSettings | null> {

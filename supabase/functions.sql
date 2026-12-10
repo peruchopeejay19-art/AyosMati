@@ -409,3 +409,63 @@ LEFT JOIN public.technician_assignments ta ON ta.technician_id = p.id AND ta.ass
 LEFT JOIN public.repair_tickets t ON t.id = ta.ticket_id
 WHERE p.role = 'technician'
 GROUP BY p.id, p.full_name, p.email, p.account_status, tp.employee_code, tp.specialization, tp.years_experience, tp.is_available;
+
+-- ----------------------------------------------------------------------------
+-- 8. AUTO-LOG SYSTEM ACTIVITY FOR TICKETS
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.log_system_activity_on_ticket()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  actor_prof RECORD;
+BEGIN
+  SELECT full_name, role INTO actor_prof
+  FROM public.profiles
+  WHERE id = COALESCE(auth.uid(), NEW.customer_id);
+
+  IF TG_OP = 'INSERT' THEN
+    INSERT INTO public.system_activity_logs (
+      actor_id, actor_name, actor_role, action, entity_type, entity_id, description, severity
+    )
+    VALUES (
+      NEW.customer_id,
+      COALESCE(actor_prof.full_name, NEW.contact_name, 'Customer'),
+      COALESCE(actor_prof.role, 'customer'),
+      'TICKET_CREATED',
+      'ticket',
+      NEW.request_number,
+      'Submitted new repair request #' || NEW.request_number || ' (' || NEW.problem_summary || ').',
+      'info'
+    );
+  ELSIF TG_OP = 'UPDATE' AND OLD.status IS DISTINCT FROM NEW.status THEN
+    INSERT INTO public.system_activity_logs (
+      actor_id, actor_name, actor_role, action, entity_type, entity_id, description, severity
+    )
+    VALUES (
+      auth.uid(),
+      COALESCE(actor_prof.full_name, 'System'),
+      COALESCE(actor_prof.role, 'system'),
+      'TICKET_STATUS_CHANGED',
+      'ticket',
+      NEW.request_number,
+      'Ticket #' || NEW.request_number || ' changed from "' || OLD.status || '" to "' || NEW.status || '".',
+      CASE
+        WHEN NEW.status = 'Completed' THEN 'success'
+        WHEN NEW.status IN ('Rejected', 'Cancelled') THEN 'warning'
+        ELSE 'info'
+      END
+    );
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_system_activity_ticket ON public.repair_tickets;
+CREATE TRIGGER trg_system_activity_ticket
+  AFTER INSERT OR UPDATE ON public.repair_tickets
+  FOR EACH ROW EXECUTE FUNCTION public.log_system_activity_on_ticket();
+

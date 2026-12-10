@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
-import { fetchPlatformSettings } from '../../services/adminService';
+import { fetchPlatformSettings, logSystemActivity } from '../../services/adminService';
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../../components/common/Toast';
 import type { PlatformSettings } from '../../types/database';
@@ -48,6 +48,13 @@ export const SystemConfigurationPage: React.FC = () => {
       return;
     }
     showToast('System configuration saved!', 'success');
+    await logSystemActivity({
+      action: 'SETTINGS_UPDATED',
+      entityType: 'settings',
+      entityId: 'platform_settings',
+      description: `Updated platform configuration (${settings.business_name}, maintenance_mode=${settings.maintenance_mode}).`,
+      severity: settings.maintenance_mode ? 'warning' : 'info',
+    });
   };
 
   if (!settings) {

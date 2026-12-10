@@ -9,6 +9,7 @@ import {
   Calendar,
   BarChart3,
   Bell,
+  Activity,
   Settings,
   LogOut,
   Menu,
@@ -33,6 +34,7 @@ const ANALYTICS_MENU = [
 
 const SYSTEM_MENU = [
   { to: '/admin/updates', label: 'System Updates', icon: Bell, badgeKey: 'unread' },
+  { to: '/admin/activity-log', label: 'Activity Log', icon: Activity },
   { to: '/admin/settings', label: 'System Configuration', icon: Settings },
 ];
 

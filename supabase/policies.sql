@@ -27,6 +27,7 @@ ALTER TABLE public.appointments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.platform_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.system_activity_logs ENABLE ROW LEVEL SECURITY;
 
 -- ----------------------------------------------------------------------------
 -- 1. PROFILES
@@ -337,6 +338,19 @@ CREATE POLICY "platform_settings_admin_all"
   ON public.platform_settings FOR ALL
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+-- ----------------------------------------------------------------------------
+-- 14. SYSTEM_ACTIVITY_LOGS (Admins read all; authenticated actors can append)
+-- ----------------------------------------------------------------------------
+DROP POLICY IF EXISTS "activity_logs_admin_select" ON public.system_activity_logs;
+CREATE POLICY "activity_logs_admin_select"
+  ON public.system_activity_logs FOR SELECT
+  USING (public.is_admin());
+
+DROP POLICY IF EXISTS "activity_logs_authenticated_insert" ON public.system_activity_logs;
+CREATE POLICY "activity_logs_authenticated_insert"
+  ON public.system_activity_logs FOR INSERT
+  WITH CHECK (auth.role() = 'authenticated' OR public.is_admin());
 
 -- ----------------------------------------------------------------------------
 -- STORAGE POLICIES (repair-attachments & avatars buckets)

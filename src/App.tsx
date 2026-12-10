@@ -51,6 +51,7 @@ import { ServiceManagementPage } from './pages/admin/ServiceManagementPage';
 import { ScheduleManagementPage } from './pages/admin/ScheduleManagementPage';
 import { BusinessInsightsPage } from './pages/admin/BusinessInsightsPage';
 import { SystemUpdatesPage } from './pages/admin/SystemUpdatesPage';
+import { ActivityLogPage } from './pages/admin/ActivityLogPage';
 import { SystemConfigurationPage } from './pages/admin/SystemConfigurationPage';
 
 export const App: React.FC = () => {
@@ -132,6 +133,7 @@ export const App: React.FC = () => {
               <Route path="schedules" element={<ScheduleManagementPage />} />
               <Route path="insights" element={<BusinessInsightsPage />} />
               <Route path="updates" element={<SystemUpdatesPage />} />
+              <Route path="activity-log" element={<ActivityLogPage />} />
               <Route path="settings" element={<SystemConfigurationPage />} />
             </Route>
 

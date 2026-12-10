@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, Save } from 'lucide-react';
-import { fetchAllServices } from '../../services/adminService';
+import { fetchAllServices, logSystemActivity } from '../../services/adminService';
 import { supabase } from '../../lib/supabase';
 import {
   DEVICE_CATEGORIES,
@@ -86,6 +86,13 @@ export const ServiceManagementPage: React.FC = () => {
     }
 
     showToast(editingId ? 'Service updated!' : 'New service added!', 'success');
+    await logSystemActivity({
+      action: editingId ? 'SERVICE_UPDATED' : 'SERVICE_CREATED',
+      entityType: 'service',
+      entityId: editingId || serviceName.trim(),
+      description: `${editingId ? 'Updated' : 'Added'} service "${serviceName.trim()}" (${selectedCategory}) — ₱${Number(estimatedPrice).toLocaleString()}.`,
+      severity: 'success',
+    });
     resetForm();
     await load();
   };

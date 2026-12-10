@@ -246,6 +246,29 @@ export interface PublicTrackResult {
   }>;
 }
 
+export type ActivityEntityType =
+  | 'ticket'
+  | 'user'
+  | 'service'
+  | 'appointment'
+  | 'settings'
+  | 'auth';
+
+export type ActivitySeverity = 'info' | 'success' | 'warning' | 'critical';
+
+export interface SystemActivityLog {
+  id: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  actor_role: string | null;
+  action: string;
+  entity_type: ActivityEntityType;
+  entity_id: string | null;
+  description: string;
+  severity: ActivitySeverity;
+  created_at: string;
+}
+
 export const DEVICE_CATEGORIES: DeviceCategory[] = [
   'Smartphone',
   'Laptop',

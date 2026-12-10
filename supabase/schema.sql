@@ -268,6 +268,30 @@ CREATE TABLE IF NOT EXISTS public.platform_settings (
 );
 
 -- ----------------------------------------------------------------------------
+-- 14. SYSTEM_ACTIVITY_LOGS (Admin audit trail of platform events & actions)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.system_activity_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  actor_name TEXT,
+  actor_role TEXT DEFAULT 'system',
+  action TEXT NOT NULL,
+  entity_type TEXT NOT NULL CHECK (
+    entity_type IN ('ticket', 'user', 'service', 'appointment', 'settings', 'auth')
+  ),
+  entity_id TEXT,
+  description TEXT NOT NULL,
+  severity TEXT NOT NULL DEFAULT 'info' CHECK (
+    severity IN ('info', 'success', 'warning', 'critical')
+  ),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at ON public.system_activity_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_activity_logs_entity_type ON public.system_activity_logs(entity_type);
+CREATE INDEX IF NOT EXISTS idx_activity_logs_severity ON public.system_activity_logs(severity);
+
+-- ----------------------------------------------------------------------------
 -- STORAGE BUCKETS (Supabase Storage for device photos & profile avatars)
 -- ----------------------------------------------------------------------------
 INSERT INTO storage.buckets (id, name, public)
