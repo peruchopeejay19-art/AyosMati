@@ -5,6 +5,7 @@ import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { AuthSplitLayout } from './AuthSplitLayout';
 import { useToast } from '../../components/common/Toast';
 import { useAuth } from '../../context/AuthContext';
+import { logSystemActivity } from '../../services/adminService';
 
 export const TechnicianSignInPage: React.FC = () => {
   const navigate = useNavigate();
@@ -57,6 +58,14 @@ export const TechnicianSignInPage: React.FC = () => {
       );
       return;
     }
+
+    await logSystemActivity({
+      action: 'USER_LOGIN',
+      entityType: 'auth',
+      entityId: loadedProfile.email,
+      description: `${loadedProfile.full_name} (${loadedProfile.role}) signed in via Technician Portal.`,
+      severity: 'info',
+    });
 
     if (loadedProfile.role === 'technician') {
       showToast('Welcome to the Technician Portal!', 'success');

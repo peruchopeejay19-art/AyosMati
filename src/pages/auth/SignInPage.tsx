@@ -5,6 +5,7 @@ import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { AuthSplitLayout } from './AuthSplitLayout';
 import { useToast } from '../../components/common/Toast';
 import { useAuth } from '../../context/AuthContext';
+import { logSystemActivity } from '../../services/adminService';
 
 export const SignInPage: React.FC = () => {
   const navigate = useNavigate();
@@ -59,6 +60,14 @@ export const SignInPage: React.FC = () => {
       );
       return;
     }
+
+    await logSystemActivity({
+      action: 'USER_LOGIN',
+      entityType: 'auth',
+      entityId: loadedProfile.email,
+      description: `${loadedProfile.full_name} (${loadedProfile.role}) signed in.`,
+      severity: 'info',
+    });
 
     showToast('Welcome back to AYOSMATI!', 'success');
 

@@ -224,6 +224,34 @@ BEGIN
         COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.email) || ' registered as a technician and awaits approval.'
       );
     END LOOP;
+
+    INSERT INTO public.system_activity_logs (
+      actor_id, actor_name, actor_role, action, entity_type, entity_id, description, severity
+    )
+    VALUES (
+      NEW.id,
+      COALESCE(NULLIF(trim(NEW.raw_user_meta_data->>'full_name'), ''), split_part(NEW.email, '@', 1)),
+      'technician',
+      'TECHNICIAN_REGISTERED',
+      'user',
+      NEW.email,
+      'New technician account registered (' || NEW.email || ') — pending administrator approval.',
+      'warning'
+    );
+  ELSE
+    INSERT INTO public.system_activity_logs (
+      actor_id, actor_name, actor_role, action, entity_type, entity_id, description, severity
+    )
+    VALUES (
+      NEW.id,
+      COALESCE(NULLIF(trim(NEW.raw_user_meta_data->>'full_name'), ''), split_part(NEW.email, '@', 1)),
+      user_role,
+      'USER_REGISTERED',
+      'user',
+      NEW.email,
+      'New customer account created (' || NEW.email || ').',
+      'success'
+    );
   END IF;
 
   RETURN NEW;

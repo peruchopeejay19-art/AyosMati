@@ -4,6 +4,7 @@ import { Wrench, Clock, CheckCircle2, ClipboardList, ArrowRight } from 'lucide-r
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { fetchTechnicianAssignedTickets } from '../../services/technicianService';
+import { logSystemActivity } from '../../services/adminService';
 import { KpiCard } from '../../components/common/KpiCard';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -40,6 +41,13 @@ export const TechnicianDashboardPage: React.FC = () => {
       return;
     }
     await refreshProfile();
+    await logSystemActivity({
+      action: 'TECHNICIAN_AVAILABILITY_CHANGED',
+      entityType: 'user',
+      entityId: user.id,
+      description: `Technician toggled availability to ${nextVal ? 'Available' : 'Unavailable'}.`,
+      severity: 'info',
+    });
     showToast(`Availability set to ${nextVal ? 'Available' : 'Unavailable'}.`, 'success');
   };
 

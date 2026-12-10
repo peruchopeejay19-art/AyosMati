@@ -142,11 +142,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [loadProfile]);
 
   const signOut = useCallback(async () => {
+    if (profile) {
+      await supabase.from('system_activity_logs').insert({
+        actor_id: profile.id,
+        actor_name: profile.full_name,
+        actor_role: profile.role,
+        action: 'USER_LOGOUT',
+        entity_type: 'auth',
+        entity_id: profile.email,
+        description: `${profile.full_name} (${profile.role}) signed out.`,
+        severity: 'info',
+      });
+    }
     await supabase.auth.signOut();
     setSession(null);
     setProfile(null);
     setTechProfile(null);
-  }, []);
+  }, [profile]);
 
   return (
     <AuthContext.Provider

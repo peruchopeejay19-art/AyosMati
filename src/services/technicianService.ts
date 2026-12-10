@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { logSystemActivity } from './adminService';
 import type { Appointment, RepairTicket, TicketStatus } from '../types/database';
 
 const TICKET_SELECT = `
@@ -69,6 +70,14 @@ export async function acceptIncomingTicket(ticketId: string, technicianId: strin
     .update({ status: 'Accepted' })
     .eq('id', ticketId);
   if (ticketErr) throw new Error(ticketErr.message);
+
+  await logSystemActivity({
+    action: 'TECHNICIAN_ACCEPTED_TICKET',
+    entityType: 'ticket',
+    entityId: ticketId,
+    description: 'Technician accepted incoming repair ticket.',
+    severity: 'success',
+  });
 }
 
 export async function updateTicketStatusWithNote(
