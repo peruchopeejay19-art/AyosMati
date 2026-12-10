@@ -63,6 +63,35 @@ AS $$
   );
 $$;
 
+CREATE OR REPLACE FUNCTION public.is_ticket_owner(target_ticket_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.repair_tickets
+    WHERE id = target_ticket_id
+      AND customer_id = auth.uid()
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.can_technician_view_customer(target_customer_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.repair_tickets t
+    JOIN public.technician_assignments ta ON ta.ticket_id = t.id
+    WHERE t.customer_id = target_customer_id
+      AND ta.technician_id = auth.uid()
+  );
+$$;
+
 -- ----------------------------------------------------------------------------
 -- 2. UPDATED_AT TIMESTAMP TRIGGER FUNCTION
 -- ----------------------------------------------------------------------------

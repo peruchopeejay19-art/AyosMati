@@ -48,7 +48,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .eq('id', userId)
       .maybeSingle();
 
-    if (!error && data) {
+    if (error) {
+      console.error('Failed to load profile from Supabase:', error.message);
+      setProfile(null);
+      setTechProfile(null);
+      return null;
+    }
+
+    if (data) {
       const p = data as Profile;
       setProfile(p);
 
@@ -63,11 +70,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setTechProfile(null);
       }
       return p;
-    } else {
-      setProfile(null);
-      setTechProfile(null);
-      return null;
     }
+
+    setProfile(null);
+    setTechProfile(null);
+    return null;
   }, []);
 
   const syncSession = useCallback(

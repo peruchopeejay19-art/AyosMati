@@ -23,32 +23,26 @@ ALTER TABLE public.platform_settings ENABLE ROW LEVEL SECURITY;
 -- ----------------------------------------------------------------------------
 -- 1. PROFILES
 -- ----------------------------------------------------------------------------
+DROP POLICY IF EXISTS "profiles_select_own_or_admin_or_assigned" ON public.profiles;
 CREATE POLICY "profiles_select_own_or_admin_or_assigned"
   ON public.profiles FOR SELECT
   USING (
     id = auth.uid()
     OR public.is_admin()
     OR (role = 'technician' AND account_status = 'active')
-    OR (
-      public.is_active_technician()
-      AND EXISTS (
-        SELECT 1 FROM public.repair_tickets t
-        JOIN public.technician_assignments ta ON ta.ticket_id = t.id
-        WHERE t.customer_id = profiles.id
-          AND ta.technician_id = auth.uid()
-      )
-    )
+    OR (public.is_active_technician() AND public.can_technician_view_customer(id))
   );
 
+DROP POLICY IF EXISTS "profiles_update_own_safe" ON public.profiles;
 CREATE POLICY "profiles_update_own_safe"
   ON public.profiles FOR UPDATE
   USING (id = auth.uid())
   WITH CHECK (
     id = auth.uid()
-    AND role = (SELECT role FROM public.profiles WHERE id = auth.uid())
-    AND account_status = (SELECT account_status FROM public.profiles WHERE id = auth.uid())
+    AND role = public.get_my_role()
   );
 
+DROP POLICY IF EXISTS "profiles_admin_all" ON public.profiles;
 CREATE POLICY "profiles_admin_all"
   ON public.profiles FOR ALL
   USING (public.is_admin())
@@ -215,15 +209,13 @@ CREATE POLICY "ticket_attachments_admin_delete"
 -- ----------------------------------------------------------------------------
 -- 8. TECHNICIAN_ASSIGNMENTS
 -- ----------------------------------------------------------------------------
+DROP POLICY IF EXISTS "assignments_select" ON public.technician_assignments;
 CREATE POLICY "assignments_select"
   ON public.technician_assignments FOR SELECT
   USING (
     public.is_admin()
     OR technician_id = auth.uid()
-    OR EXISTS (
-      SELECT 1 FROM public.repair_tickets t
-      WHERE t.id = technician_assignments.ticket_id AND t.customer_id = auth.uid()
-    )
+    OR public.is_ticket_owner(ticket_id)
   );
 
 CREATE POLICY "assignments_tech_self_accept"
