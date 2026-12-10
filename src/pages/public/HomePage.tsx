@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Reveal } from '../../components/common/Reveal';
 import {
   Smartphone,
   Laptop,
@@ -80,17 +81,17 @@ export const HomePage: React.FC = () => {
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:pt-16 lg:pb-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6">
-            <p className="eyebrow-label">DEVICE REPAIR PLATFORM</p>
-            <h1 className="mt-3 font-display-heading text-5xl sm:text-6xl xl:text-7xl uppercase leading-[0.98] text-brand-charcoal">
+            <p className="eyebrow-label animate-fade-in-up">DEVICE REPAIR PLATFORM</p>
+            <h1 className="mt-3 font-display-heading text-5xl sm:text-6xl xl:text-7xl uppercase leading-[0.98] text-brand-charcoal animate-fade-in-up delay-100">
               REPAIRS,
               <br />
               REFINED<span className="text-brand-orange">.</span>
             </h1>
-            <p className="mt-6 max-w-lg text-base text-brand-muted leading-relaxed">
+            <p className="mt-6 max-w-lg text-base text-brand-muted leading-relaxed animate-fade-in-up delay-200">
               Submit a repair request in minutes, get matched with a verified technician, and track
               every diagnostic milestone in real time—all in one place.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <div className="mt-8 flex flex-wrap items-center gap-3.5 animate-fade-in-up delay-300">
               <Link to="/request-repair" className="ayos-btn-primary px-7 py-3.5 text-sm">
                 Request a Repair
                 <ArrowRight className="h-4 w-4" />
@@ -99,7 +100,7 @@ export const HomePage: React.FC = () => {
                 Track Existing Repair
               </Link>
             </div>
-            <div className="mt-10 grid grid-cols-3 gap-6 border-t border-brand-border pt-6 max-w-md">
+            <div className="mt-10 grid grid-cols-3 gap-6 border-t border-brand-border pt-6 max-w-md animate-fade-in-up delay-400">
               <div>
                 <p className="font-display-heading text-2xl text-brand-charcoal">6+</p>
                 <p className="text-xs text-brand-muted">Device Categories</p>
@@ -116,8 +117,8 @@ export const HomePage: React.FC = () => {
           </div>
 
           {/* Right Dark Rounded Illustration Card */}
-          <div className="lg:col-span-6">
-            <div className="relative rounded-3xl bg-brand-charcoal p-8 sm:p-10 text-white shadow-elevated overflow-hidden">
+          <div className="lg:col-span-6 animate-fade-in-up delay-200">
+            <div className="animate-float relative rounded-3xl bg-brand-charcoal p-8 sm:p-10 text-white shadow-elevated overflow-hidden">
               <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-brand-orange/20 blur-3xl pointer-events-none" />
               <div className="relative z-10 flex items-center justify-between mb-8">
                 <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-400">
@@ -184,27 +185,28 @@ export const HomePage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {SUPPORTED_DEVICES.map((item) => {
+          {SUPPORTED_DEVICES.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <Link
-                key={item.num}
-                to={`/services?category=${encodeURIComponent(item.category)}`}
-                className="ayos-card group p-6 transition-all hover:border-brand-orange/60 hover:shadow-elevated"
-              >
-                <div className="flex items-center justify-between mb-6">
-                  <span className="font-display-heading text-xs tracking-widest text-brand-orange">
-                    {item.num}
-                  </span>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-canvas text-brand-charcoal group-hover:bg-brand-orange group-hover:text-white transition-colors">
-                    <Icon className="h-5 w-5" />
+              <Reveal key={item.num} delay={idx * 70}>
+                <Link
+                  to={`/services?category=${encodeURIComponent(item.category)}`}
+                  className="ayos-card-hover group block h-full p-6"
+                >
+                  <div className="flex items-center justify-between mb-6">
+                    <span className="font-display-heading text-xs tracking-widest text-brand-orange">
+                      {item.num}
+                    </span>
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-canvas text-brand-charcoal transition-all duration-300 group-hover:scale-110 group-hover:bg-brand-orange group-hover:text-white">
+                      <Icon className="h-5 w-5" />
+                    </div>
                   </div>
-                </div>
-                <h3 className="font-display-heading text-lg uppercase text-brand-charcoal">
-                  {item.name}
-                </h3>
-                <p className="mt-1.5 text-sm text-brand-muted">{item.desc}</p>
-              </Link>
+                  <h3 className="font-display-heading text-lg uppercase text-brand-charcoal">
+                    {item.name}
+                  </h3>
+                  <p className="mt-1.5 text-sm text-brand-muted">{item.desc}</p>
+                </Link>
+              </Reveal>
             );
           })}
         </div>
@@ -221,17 +223,16 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {POPULAR_SERVICES.map((svc) => (
-              <div
-                key={svc.num}
-                className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 hover:border-brand-orange/60 transition-colors"
-              >
-                <span className="font-display-heading text-sm text-brand-orange">{svc.num}</span>
-                <h3 className="mt-4 font-display-heading text-lg uppercase text-white">
-                  {svc.title}
-                </h3>
-                <p className="mt-2.5 text-sm text-neutral-400 leading-relaxed">{svc.desc}</p>
-              </div>
+            {POPULAR_SERVICES.map((svc, idx) => (
+              <Reveal key={svc.num} delay={idx * 80}>
+                <div className="h-full rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand-orange/70 hover:bg-white/[0.07]">
+                  <span className="font-display-heading text-sm text-brand-orange">{svc.num}</span>
+                  <h3 className="mt-4 font-display-heading text-lg uppercase text-white">
+                    {svc.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm text-neutral-400 leading-relaxed">{svc.desc}</p>
+                </div>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -324,22 +325,24 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Full-Width Orange CTA Banner */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6">
-        <div className="rounded-3xl bg-brand-orange px-8 py-12 sm:px-14 sm:py-16 text-white flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-          <div className="max-w-xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/80">
-              START YOUR REPAIR TODAY
-            </p>
-            <h2 className="mt-2 font-display-heading text-3xl sm:text-4xl uppercase leading-tight">
-              READY TO GET YOUR DEVICE FIXED?
-            </h2>
+      <Reveal>
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6">
+          <div className="rounded-3xl bg-brand-orange px-8 py-12 sm:px-14 sm:py-16 text-white flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 transition-transform duration-300 hover:scale-[1.005]">
+            <div className="max-w-xl">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/80">
+                START YOUR REPAIR TODAY
+              </p>
+              <h2 className="mt-2 font-display-heading text-3xl sm:text-4xl uppercase leading-tight">
+                READY TO GET YOUR DEVICE FIXED?
+              </h2>
+            </div>
+            <Link to="/request-repair" className="ayos-btn-dark px-8 py-4 text-sm shrink-0">
+              Request a Repair Now
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
-          <Link to="/request-repair" className="ayos-btn-dark px-8 py-4 text-sm shrink-0">
-            Request a Repair Now
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
+        </section>
+      </Reveal>
     </div>
   );
 };

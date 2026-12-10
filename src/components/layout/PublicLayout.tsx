@@ -130,7 +130,7 @@ export const PublicLayout: React.FC = () => {
       </header>
 
       {/* Page Body */}
-      <main className="flex-1">
+      <main className="flex-1 animate-fade-in">
         <Outlet />
       </main>
 

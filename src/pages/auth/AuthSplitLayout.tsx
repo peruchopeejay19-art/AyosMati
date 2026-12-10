@@ -27,7 +27,7 @@ export const AuthSplitLayout: React.FC<AuthSplitLayoutProps> = ({
           <BrandLogo dark size="lg" subtitle={portalBadge} />
         </div>
 
-        <div className="relative z-10 my-auto py-12">
+        <div className="relative z-10 my-auto py-12 animate-fade-in-up">
           <p className="eyebrow-label mb-3">{eyebrow}</p>
           <h1 className="font-display-heading text-4xl xl:text-5xl uppercase leading-[1.05] text-white">
             {headline}
@@ -59,7 +59,7 @@ export const AuthSplitLayout: React.FC<AuthSplitLayoutProps> = ({
         </div>
 
         <div className="my-auto py-8 flex justify-center">
-          <div className="w-full max-w-md ayos-card p-7 sm:p-9">{children}</div>
+          <div className="w-full max-w-md ayos-card p-7 sm:p-9 animate-fade-in-up delay-100">{children}</div>
         </div>
 
         <div className="text-center text-xs text-brand-muted">
