@@ -5,6 +5,14 @@
 -- Run Order: 3 (after schema.sql and functions.sql)
 -- ============================================================================
 
+-- Grant schema, table, sequence, and function privileges (RLS enforces row-level access)
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+GRANT SELECT ON public.service_types, public.platform_settings, public.profiles, public.technician_profiles TO anon;
+GRANT INSERT ON public.contact_messages TO anon;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO anon, authenticated;
+
 -- Enable RLS on every table
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.technician_profiles ENABLE ROW LEVEL SECURITY;

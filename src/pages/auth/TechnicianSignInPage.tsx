@@ -48,12 +48,12 @@ export const TechnicianSignInPage: React.FC = () => {
       return;
     }
 
-    const loadedProfile = await syncSession(data.session);
+    const { profile: loadedProfile, errorMessage } = await syncSession(data.session);
     setSubmitting(false);
 
     if (!loadedProfile) {
       setErrorMsg(
-        'Signed in, but no profile row exists in public.profiles for this user.'
+        errorMessage || 'Signed in, but no profile row exists in public.profiles for this user.'
       );
       return;
     }

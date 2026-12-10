@@ -3,6 +3,11 @@ import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import type { Profile, TechnicianProfile } from '../types/database';
 
+interface SyncSessionResult {
+  profile: Profile | null;
+  errorMessage?: string;
+}
+
 interface AuthContextValue {
   session: Session | null;
   user: User | null;
@@ -11,7 +16,7 @@ interface AuthContextValue {
   loading: boolean;
   isConfigured: boolean;
   refreshProfile: () => Promise<void>;
-  syncSession: (newSession: Session | null) => Promise<Profile | null>;
+  syncSession: (newSession: Session | null) => Promise<SyncSessionResult>;
   signOut: () => Promise<void>;
 }
 
@@ -23,7 +28,7 @@ const AuthContext = createContext<AuthContextValue>({
   loading: true,
   isConfigured: isSupabaseConfigured,
   refreshProfile: async () => {},
-  syncSession: async () => null,
+  syncSession: async () => ({ profile: null }),
   signOut: async () => {},
 });
 
@@ -35,11 +40,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [techProfile, setTechProfile] = useState<TechnicianProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadProfile = useCallback(async (userId: string): Promise<Profile | null> => {
+  const loadProfile = useCallback(async (userId: string): Promise<SyncSessionResult> => {
     if (!isSupabaseConfigured) {
       setProfile(null);
       setTechProfile(null);
-      return null;
+      return { profile: null, errorMessage: 'Supabase is not configured in .env.' };
     }
 
     const { data, error } = await supabase
@@ -49,10 +54,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .maybeSingle();
 
     if (error) {
-      console.error('Failed to load profile from Supabase:', error.message);
+      console.error('Failed to load profile from Supabase:', error);
       setProfile(null);
       setTechProfile(null);
-      return null;
+      return { profile: null, errorMessage: `${error.code || 'DB_ERROR'}: ${error.message}` };
     }
 
     if (data) {
@@ -69,27 +74,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         setTechProfile(null);
       }
-      return p;
+      return { profile: p };
     }
 
     setProfile(null);
     setTechProfile(null);
-    return null;
+    return { profile: null, errorMessage: `No row in public.profiles with id=${userId}` };
   }, []);
 
   const syncSession = useCallback(
-    async (newSession: Session | null): Promise<Profile | null> => {
+    async (newSession: Session | null): Promise<SyncSessionResult> => {
       setSession(newSession);
       if (newSession?.user?.id) {
         setLoading(true);
-        const loaded = await loadProfile(newSession.user.id);
+        const result = await loadProfile(newSession.user.id);
         setLoading(false);
-        return loaded;
+        return result;
       }
       setProfile(null);
       setTechProfile(null);
       setLoading(false);
-      return null;
+      return { profile: null };
     },
     [loadProfile]
   );
