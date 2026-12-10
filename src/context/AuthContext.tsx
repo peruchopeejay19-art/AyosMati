@@ -11,6 +11,7 @@ interface AuthContextValue {
   loading: boolean;
   isConfigured: boolean;
   refreshProfile: () => Promise<void>;
+  syncSession: (newSession: Session | null) => Promise<Profile | null>;
   signOut: () => Promise<void>;
 }
 
@@ -22,6 +23,7 @@ const AuthContext = createContext<AuthContextValue>({
   loading: true,
   isConfigured: isSupabaseConfigured,
   refreshProfile: async () => {},
+  syncSession: async () => null,
   signOut: async () => {},
 });
 
@@ -33,11 +35,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [techProfile, setTechProfile] = useState<TechnicianProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadProfile = useCallback(async (userId: string) => {
+  const loadProfile = useCallback(async (userId: string): Promise<Profile | null> => {
     if (!isSupabaseConfigured) {
       setProfile(null);
       setTechProfile(null);
-      return;
+      return null;
     }
 
     const { data, error } = await supabase
@@ -60,11 +62,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         setTechProfile(null);
       }
+      return p;
     } else {
       setProfile(null);
       setTechProfile(null);
+      return null;
     }
   }, []);
+
+  const syncSession = useCallback(
+    async (newSession: Session | null): Promise<Profile | null> => {
+      setSession(newSession);
+      if (newSession?.user?.id) {
+        setLoading(true);
+        const loaded = await loadProfile(newSession.user.id);
+        setLoading(false);
+        return loaded;
+      }
+      setProfile(null);
+      setTechProfile(null);
+      setLoading(false);
+      return null;
+    },
+    [loadProfile]
+  );
 
   const refreshProfile = useCallback(async () => {
     if (session?.user?.id) {
@@ -93,6 +114,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!mounted) return;
       setSession(newSession);
       if (newSession?.user?.id) {
+        setLoading(true);
         await loadProfile(newSession.user.id);
       } else {
         setProfile(null);
@@ -124,6 +146,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         isConfigured: isSupabaseConfigured,
         refreshProfile,
+        syncSession,
         signOut,
       }}
     >

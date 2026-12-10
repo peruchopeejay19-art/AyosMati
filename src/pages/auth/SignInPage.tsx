@@ -1,18 +1,32 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ArrowRight, AlertTriangle } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { AuthSplitLayout } from './AuthSplitLayout';
 import { useToast } from '../../components/common/Toast';
+import { useAuth } from '../../context/AuthContext';
 
 export const SignInPage: React.FC = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { user, profile, syncSession } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (user && profile) {
+      if (profile.role === 'admin') {
+        navigate('/admin/dashboard', { replace: true });
+      } else if (profile.role === 'technician') {
+        navigate('/technician/dashboard', { replace: true });
+      } else {
+        navigate('/customer/dashboard', { replace: true });
+      }
+    }
+  }, [user, profile, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,27 +43,30 @@ export const SignInPage: React.FC = () => {
       password,
     });
 
-    if (error || !data.user) {
+    if (error || !data.user || !data.session) {
       setErrorMsg(error?.message || 'Invalid email or password.');
       setSubmitting(false);
       return;
     }
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role, account_status')
-      .eq('id', data.user.id)
-      .maybeSingle();
-
+    const loadedProfile = await syncSession(data.session);
     setSubmitting(false);
+
+    if (!loadedProfile) {
+      setErrorMsg(
+        'Signed in, but no profile row exists in public.profiles for this user. Run the profile INSERT/UPDATE SQL in Supabase SQL Editor and try again.'
+      );
+      return;
+    }
+
     showToast('Welcome back to AYOSMATI!', 'success');
 
-    if (profile?.role === 'admin') {
-      navigate('/admin/dashboard');
-    } else if (profile?.role === 'technician') {
-      navigate('/technician/dashboard');
+    if (loadedProfile.role === 'admin') {
+      navigate('/admin/dashboard', { replace: true });
+    } else if (loadedProfile.role === 'technician') {
+      navigate('/technician/dashboard', { replace: true });
     } else {
-      navigate('/customer/dashboard');
+      navigate('/customer/dashboard', { replace: true });
     }
   };
 
