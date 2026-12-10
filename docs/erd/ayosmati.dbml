@@ -1,0 +1,167 @@
+// AYOSMATI: Device Repair Request and Management System
+// DBML Entity-Relationship Diagram (importable at https://dbdiagram.io)
+
+Project AYOSMATI {
+  database_type: 'PostgreSQL'
+  Note: 'Normalized 3NF schema for AYOSMATI Device Repair Request & Management System'
+}
+
+Table profiles {
+  id uuid [pk, note: 'References auth.users.id']
+  full_name text [not null]
+  email text [not null, unique]
+  phone_number text
+  role text [not null, default: 'customer', note: 'customer | technician | admin']
+  account_status text [not null, default: 'active', note: 'active | pending | deactivated']
+  avatar_url text
+  street_address text
+  barangay text
+  city text
+  province text
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table technician_profiles {
+  technician_id uuid [pk, ref: - profiles.id]
+  employee_code text [not null, unique]
+  specialization text [not null]
+  years_experience integer [not null]
+  is_available boolean [not null, default: true]
+  working_days text[]
+  work_start_time time
+  work_end_time time
+  bio text
+}
+
+Table devices {
+  id uuid [pk]
+  customer_id uuid [not null, ref: > profiles.id]
+  device_category text [not null]
+  brand text [not null]
+  model text [not null]
+  serial_number text
+  description text
+  created_at timestamptz [not null]
+}
+
+Table service_types {
+  id uuid [pk]
+  service_name text [not null]
+  device_category text [not null]
+  repair_type text [not null]
+  description text
+  estimated_price numeric(10,2) [not null]
+  estimated_duration text
+  is_active boolean [not null, default: true]
+}
+
+Table repair_tickets {
+  id uuid [pk]
+  request_number text [not null, unique]
+  customer_id uuid [not null, ref: > profiles.id]
+  device_id uuid [not null, ref: > devices.id]
+  problem_summary text [not null]
+  problem_description text [not null]
+  service_method text [not null]
+  priority text [not null, default: 'Medium']
+  status text [not null, default: 'Pending']
+  preferred_date date
+  street_address text
+  barangay text
+  city text
+  province text
+  landmark text
+  latitude numeric(9,6)
+  longitude numeric(9,6)
+  estimated_cost numeric(10,2)
+  final_cost numeric(10,2)
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table ticket_services {
+  id uuid [pk]
+  ticket_id uuid [not null, ref: > repair_tickets.id]
+  service_type_id uuid [not null, ref: > service_types.id]
+  quoted_price numeric(10,2)
+  created_at timestamptz [not null]
+
+  Indexes {
+    (ticket_id, service_type_id) [unique]
+  }
+}
+
+Table ticket_attachments {
+  id uuid [pk]
+  ticket_id uuid [not null, ref: > repair_tickets.id]
+  file_url text [not null]
+  file_name text [not null]
+  file_size_bytes integer
+  uploaded_by uuid [not null, ref: > profiles.id]
+  created_at timestamptz [not null]
+}
+
+Table technician_assignments {
+  id uuid [pk]
+  ticket_id uuid [not null, ref: > repair_tickets.id]
+  technician_id uuid [not null, ref: > profiles.id]
+  assigned_by uuid [ref: > profiles.id]
+  assignment_status text [not null, default: 'Assigned']
+  assigned_at timestamptz [not null]
+  accepted_at timestamptz
+  completed_at timestamptz
+}
+
+Table repair_status_logs {
+  id uuid [pk]
+  ticket_id uuid [not null, ref: > repair_tickets.id]
+  updated_by uuid [ref: > profiles.id]
+  previous_status text
+  new_status text [not null]
+  remarks text
+  created_at timestamptz [not null]
+}
+
+Table appointments {
+  id uuid [pk]
+  ticket_id uuid [not null, ref: > repair_tickets.id]
+  technician_id uuid [ref: > profiles.id]
+  scheduled_date date [not null]
+  scheduled_time time [not null]
+  service_method text [not null]
+  appointment_status text [not null, default: 'Pending']
+  notes text
+}
+
+Table notifications {
+  id uuid [pk]
+  recipient_id uuid [not null, ref: > profiles.id]
+  category text [not null]
+  title text [not null]
+  message text [not null]
+  related_ticket_id uuid [ref: > repair_tickets.id]
+  is_read boolean [not null, default: false]
+  created_at timestamptz [not null]
+}
+
+Table contact_messages {
+  id uuid [pk]
+  full_name text [not null]
+  email text [not null]
+  subject text [not null]
+  message text [not null]
+  status text [not null, default: 'Unread']
+  created_at timestamptz [not null]
+}
+
+Table platform_settings {
+  id integer [pk]
+  business_name text [not null]
+  tagline text [not null]
+  support_email text [not null]
+  phone_number text [not null]
+  business_address text [not null]
+  operating_hours text [not null]
+  maintenance_mode boolean [not null, default: false]
+}
